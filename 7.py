@@ -3,54 +3,56 @@ from collections import defaultdict, Counter
 with open('7.txt', mode='r') as f:
     text = f.read().strip().split('\n')
 
-points = defaultdict(tuple)
-missing = []
-shovel = None
-real = []
+data = defaultdict(list)
+# ['c', x, y]
+# ['d', dif_x, dif_y, 'refPoint']
+# ['b', 'pointA', 'pointB']
 
-for l in text:
-    if 'at' in l:
-        name, _, _, cord = l.split(' ')
-        points[name] = tuple(map(int, cord.split(',')))
-        real.append(name)
+for line in text:
+    if 'at' in line:
+        point, _, _, cords = line.split()
+        x, y = map(int, cords.split(','))
+        data[point] = ['c', x, y]
 
-    else:
-        missing.append(l)
-        real.append(l.split()[0])
+    elif 'from' in line:
+        point, _, diff, _, ref = line.split()
+        dx, dy = map(int, diff.split(','))
+        data[point] = ['d', dx, dy, ref]
 
-while missing:
-    m = missing.pop(0)
+    elif 'between' in line:
+        point, _, _, a, _, b = line.split()
+        data[point] = ['b', a, b]
+        
+def findCordinates(point):
+    try:
+        typ = data[point][0]
+    except:
+        print(point)
+        exit()
+    if typ == 'c':
+        _, x, y = data[point]
+        return x, y
 
-    if 'from' in m:
-        name, _, cord, _, ref = m.split()
-        if ref not in real:
-            if name in real: real.remove(name)
-            continue
+    elif typ == 'd':
+        _, dx, dy, ref = data[point]
+        refx, refy = findCordinates(ref)
+        data[point] = ['c', refx + dx, refy + dy]
+        return refx + dx, refy + dy
 
-        if ref in points:
-            dx, dy = map(int, cord.split(','))
-            refx, refy = points[ref]
-            points[name] = (refx + dx, refy + dy)
+    elif typ == 'b':
+        _, a, b = data[point]
+        x1, y1 = findCordinates(a)
+        x2, y2 = findCordinates(b)
 
-        else:
-            missing.append(m)
+        x = min(x1, x2) + ((max(x1, x2) - min(x1, x2)) // 2)
+        y = min(y1, y2) + ((max(y1, y2) - min(y1, y2)) // 2)
+        data[point] = ['c', x, y]
+        return x, y
 
-    elif 'between' in m:
-        name, _, _, a, _, b = m.split()
-        if a not in real or b not in real:
-            if name in real: real.remove(name)
-            continue
+# Part 1
+x, y = findCordinates('SHOVEL')
+print(f'Part 1: {x},{y}')
 
-        if a in points and b in points:
-            x1, y1 = points[a]
-            x2, y2 = points[b]
-
-            x = min(x1, x2) + ((max(x1, x2) - min(x1, x2)) // 2)
-            y = min(y1, y2) + ((max(y1, y2) - min(y1, y2)) // 2)
-
-            points[name] = (x, y)
-
-        else:
-            missing.append(m)
-
-print(f'Part 1: {points['SHOVEL'][0]},{points['SHOVEL'][1]}')
+# Part 2 : Not Functional
+x, y = findCordinates('X')
+print(f'Part 1: {x},{y}')
